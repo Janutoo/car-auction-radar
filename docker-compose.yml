@@ -1,0 +1,9 @@
+services:
+  bidcars-watcher:
+    build: .
+    restart: unless-stopped
+    shm_size: "1gb"   # Chromium potrzebuje więcej niż domyślne 64 MB /dev/shm
+    env_file: .env
+    volumes:
+      - ./config.yaml:/app/config.yaml:ro
+      - ./data:/data

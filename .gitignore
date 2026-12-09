@@ -1,0 +1,9 @@
+.venv/
+data/
+.env
+config.yaml
+__pycache__/
+.playwright-mcp/
+*.patch
+.claude/
+CLAUDE.local.md

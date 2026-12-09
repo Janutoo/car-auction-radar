@@ -1,0 +1,16 @@
+# Alternatywa dla Dockera: skopiuj do /etc/systemd/system/, popraw ścieżki i użytkownika, potem:
+#   sudo systemctl daemon-reload && sudo systemctl enable --now bidcars-watcher
+[Unit]
+Description=bid.cars watcher -> Telegram
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=bidcars
+WorkingDirectory=/opt/bidcars-watcher
+ExecStart=/opt/bidcars-watcher/.venv/bin/python watcher.py
+Restart=always
+RestartSec=60
+
+[Install]
+WantedBy=multi-user.target

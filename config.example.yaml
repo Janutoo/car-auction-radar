@@ -1,0 +1,101 @@
+# Skopiuj do config.yaml i dopasuj.
+# Co ile minut sprawdzać bid.cars (przy trybie pętli). Nie schodź poniżej ~10 min.
+interval_minutes: 60    # co godzinę
+
+# Przy pierwszym uruchomieniu danego wyszukiwania tylko zapamiętaj obecne auta,
+# a powiadamiaj dopiero o nowych. Ustaw true, żeby dostać też wszystko co już jest.
+notify_on_first_run: true   # nowe wyszukiwanie/źródło od razu wysyła wszystko, co pasuje
+
+# Dodawaj nowe auta do "Obserwowane" na Twoim koncie bid.cars (serduszko).
+# Wymaga jednorazowego zalogowania w oknie bota: python watcher.py --login
+# Można nadpisać w pojedynczym wyszukiwaniu: add_to_watchlist: true/false
+add_to_watchlist: false   # bez logowania na bid.cars
+
+# Przy HEADLESS=false (okno na pulpicie): gdy strona poprosi o weryfikację, bot wysyła
+# wiadomość na Telegram i czeka tyle minut, aż klikniesz ją sam w oknie przeglądarki.
+challenge_wait_minutes: 10
+
+# Token i chat_id najlepiej trzymać w .env (TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID).
+telegram:
+  # Grupa z włączonymi "Tematami": bot sam zakłada wątek "🚗 <nazwa wyszukiwania>" dla każdego
+  # wyszukiwania i "⚠️ Alerty" na ostrzeżenia. W zwykłej grupie/kanale wysyła wszystko do jednego czatu.
+  topics: true
+  # Przyciski pod ofertą: ❤️ Obserwuj / 💔 Usuń z Obserwowanych / 🙈 Nie interesuje / 🔗 Otwórz
+  buttons: true
+  # ❤️ Obserwuj pod ofertą - wymaga zalogowania bota na bid.cars (python watcher.py --login)
+  watch_button: false
+  # bot_token: "123456:ABC..."
+  # chat_id: "-1001234567890"
+
+# Kursy walut NBP (średni kurs, tabela A) - raz dziennie po publikacji (dni robocze ok. 12:00),
+# bez dźwięku powiadomienia, w osobnym wątku głównej grupy.
+rates:
+  enabled: true
+  currencies: [USD, CAD, EUR, CHF]
+  topic: "💱 Kursy walut"
+  # chat_id: "-100..."   # opcjonalnie: inna grupa niż główna
+
+# Co ile minut zadania okresowe (kursy NBP, statki) między pełnymi sprawdzeniami aukcji.
+periodic_minutes: 10
+
+# Śledzenie statków (/ship w prywatnym czacie z botem) - dane AIS z aisstream.io (darmowy klucz, logowanie
+# przez GitHub). Klucz wpisz w .env jako AISSTREAM_API_KEY=... - bez klucza funkcja jest wyłączona.
+ships:
+  enabled: true
+  daily_hour: 9        # o której (czas PL) wysyłać dzienny raport o śledzonych statkach
+  max_per_user: 10     # ile statków może śledzić jedna osoba
+
+searches:
+  # Każde wyszukiwanie to osobny zestaw filtrów i osobny wątek "🚗 <name>" w grupie; nazwa musi być unikalna.
+  # Poniżej dwa przykłady: dopasuj je do siebie albo dopisz kolejne.
+
+  # ---------------- Przykład 1: auto osobowe z pełnym zestawem filtrów
+  - name: "Przykładowy SUV"
+    # telegram_chat_id: "-100..."   # opcjonalnie: osobna grupa dla tego wyszukiwania
+    # emoji: "🚙"                   # opcjonalnie: inna ikonka wątku niż 🚗
+    make: Toyota
+    model: RAV4
+    # models_any: [RAV4]           # dodatkowe nazwy modelu akceptowane w źródłach
+    year_from: 2019
+    max_km: 100000                 # przebieg w km (mile z USA bot przelicza sam)
+    # hp_from: 200                 # moc od / do (KM), gdy źródło ją podaje
+    # hp_to: 300
+    # trims_any: [Limited, XSE]    # tylko te wersje wyposażenia
+    # keywords_any: [Hybrid]       # słowo musi wystąpić w nazwie (całe słowo)
+    # keywords_exclude: [Prime]    # odrzuć, jeśli słowo jest w nazwie
+    exclude_damage: [flood, water, burn, fire]   # bez powodzi i pożaru
+    exclude_unknown_odometer: true # bez aut z nieznanym przebiegiem
+    start_codes: ["Run / Drive", "Starts"]       # tylko: odpala i jeździ / odpala
+    exclude_sellers: ["Non-insurance"]
+    require_export_ok: true        # tylko dokumenty pozwalające na eksport i rejestrację
+    automatic_only: true           # tylko automatyczna skrzynia biegów
+    auction_type: All
+    sources: [bidcars, copart, iaai_ca]   # bid.cars (USA) + Copart USA/Kanada + IAAI Kanada
+    status: [Active, Live]         # nadchodzące + trwające na żywo
+    max_days_ahead: 7              # tylko aukcje w ciągu najbliższych 7 dni
+    copart:                        # opcjonalne nadpisania dla Copart (np. gdy nie podaje mocy)
+      keywords_any: [Hybrid]
+    info: "Tekst przypięty w wątku wyszukiwania, np. na co zwracać uwagę przy tym modelu."
+    trim_notes:                    # opis wyposażenia wersji dopisywany do oferty (wersja -> roczniki/rynek -> opis)
+      "Limited":
+        "2019+": "skóra, podgrzewane i wentylowane fotele, nawigacja, JBL"
+
+  # ---------------- Przykład 2: inna kategoria pojazdów, wyszukiwanie po słowach kluczowych
+  - name: "Skutery wodne"
+    emoji: "🚤"
+    vehicle_type: Personal Watercraft
+    make: All
+    model: All
+    year_from: 2020
+    exclude_damage: [flood, water, burn, fire]
+    exclude_unknown_odometer: false          # skutery mają motogodziny zamiast przebiegu
+    exclude_sellers: ["Non-insurance"]
+    auction_type: All
+    sources: [bidcars, copart, iaai_ca]
+    copart:
+      queries: [sea-doo, waverunner, jet ski]
+      keywords_any: [Sea-Doo, Waverunner, Yamaha, Kawasaki, "Jet Ski"]
+    iaai:
+      keywords: [Sea-Doo, Waverunner, Jet Ski]
+      keywords_any: [Sea-Doo, Waverunner, Yamaha, Kawasaki, "Jet Ski"]
+    status: [Active, Live]
